@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LinkBoard</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #08090c;
+    --surface: #0f1117;
+    --card: #13161e;
+    --border: #1c2030;
+    --border2: #252a3a;
+    --accent: #e8502a;
+    --accent-glow: rgba(232,80,42,0.18);
+    --accent2: #f0a500;
+    --blue: #3b82f6;
+    --green: #22c55e;
+    --red: #ef4444;
+    --text: #c8d0e0;
+    --text2: #8892a4;
+    --muted: #454e62;
+    --white: #eef1f8;
+    --mono: 'IBM Plex Mono', monospace;
+    --head: 'Syne', sans-serif;
+    --r: 10px;
+    --r2: 6px;
+    --trans: 0.18s ease;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--head);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Noise overlay ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.5;
+  }
+
+  /* ── Layout ── */
+  .app { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+  /* ── Header ── */
+  header {
+    background: rgba(15,17,23,0.92);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 28px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky; top: 0; z-index: 200;
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    text-decoration: none;
+  }
+
+  .logo-mark {
+    width: 30px; height: 30px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  .logo-text {
+    font-family: var(--head);
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--white);
+    letter-spacing: -0.02em;
+  }
+
+  .logo-text span { color: var(--accent); }
+
+  header .spacer { flex: 1; }
+
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+
+  /* ── Buttons ── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--head);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: var(--r2);
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all var(--trans);
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .btn-primary:hover { background: #d44420; border-color: #d44420; transform: translateY(-1px); box-shadow: 0 4px 14px var(--accent-glow); }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text2);
+    border-color: var(--border2);
+  }
+  .btn-ghost:hover { background: var(--card); color: var(--text); border-color: var(--border2); }
+
+  .btn-danger {
+    background: transparent;
+    color: var(--red);
+    border-color: rgba(239,68,68,0.3);
+  }
+  .btn-danger:hover { background: rgba(239,68,68,0.1); }
+
+  .btn-sm { padding: 5px 10px; font-size: 11px; }
+  .btn-icon { padding: 7px; }
+
+  /* ── Sidebar + main ── */
+  .layout { display: flex; flex: 1; }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: 220px;
+    min-height: calc(100vh - 60px);
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 20px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    position: sticky;
+    top: 60px;
+    height: calc(100vh - 60px);
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+
+  .sidebar-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 8px 8px 4px;
+    margin-bottom: 2px;
+  }
+
+  .tab-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 10px;
+    border-radius: var(--r2);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text2);
+    transition: all var(--trans);
+    border: 1px solid transparent;
+    position: relative;
+    user-select: none;
+  }
+
+  .tab-item:hover { background: var(--card); color: var(--text); border-color: var(--border); }
+  .tab-item.active { background: rgba(232,80,42,0.1); color: var(--white); border-color: rgba(232,80,42,0.25); }
+  .tab-item.active .tab-dot { background: var(--accent); }
+
+  .tab-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+    flex-shrink: 0;
+    transition: background var(--trans);
+  }
+
+  .tab-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .tab-count {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 20px;
+    flex-shrink: 0;
+  }
+
+  .tab-actions {
+    display: none;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+
+  .tab-item:hover .tab-actions { display: flex; }
+  .tab-item:hover .tab-count { display: none; }
+
+  .tab-action-btn {
+    background: none; border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 12px;
+    padding: 2px 4px;
+    border-radius: 4px;
+    transition: color var(--trans);
+    line-height: 1;
+  }
+
+  .tab-action-btn:hover { color: var(--text); }
+  .tab-action-btn.del:hover { color: var(--red); }
+
+  .sidebar-add-tab {
+    margin-top: 8px;
+    width: 100%;
+    background: none;
+    border: 1px dashed var(--border2);
+    color: var(--muted);
+    font-family: var(--head);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px;
+    border-radius: var(--r2);
+    cursor: pointer;
+    transition: all var(--trans);
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+
+  .sidebar-add-tab:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-glow); }
+
+  /* ── Main content ── */
+  main { flex: 1; padding: 28px; min-width: 0; }
+
+  .main-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .main-title {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--white);
+    letter-spacing: -0.02em;
+  }
+
+  .main-title-count {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+
+  /* ── Section ── */
+  .section { margin-bottom: 30px; }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .section-name {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text2);
+  }
+
+  .section-line { flex: 1; height: 1px; background: var(--border); }
+
+  .section-edit-btn {
+    background: none; border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    transition: color var(--trans);
+  }
+  .section-edit-btn:hover { color: var(--text); }
+  .section-edit-btn.del:hover { color: var(--red); }
+
+  /* ── Link grid ── */
+  .link-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 8px;
+  }
+
+  .link-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 12px 14px;
+    text-decoration: none;
+    color: var(--text);
+    transition: all var(--trans);
+    position: relative;
+    overflow: hidden;
+    group: true;
+  }
+
+  .link-card::after {
+    content: '';
+    position: absolute; left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity var(--trans);
+  }
+
+  .link-card:hover { border-color: var(--border2); background: #181b24; transform: translateY(-1px); box-shadow: 0 4px 18px rgba(0,0,0,0.4); }
+  .link-card:hover::after { opacity: 1; }
+
+  .link-icon-wrap {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+    flex-shrink: 0;
+    transition: border-color var(--trans);
+  }
+
+  .link-card:hover .link-icon-wrap { border-color: var(--border2); }
+
+  .link-info { flex: 1; min-width: 0; }
+
+  .link-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--white);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+  }
+
+  .link-url {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+    margin-top: 2px;
+  }
+
+  .link-controls {
+    display: none;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+
+  .link-card:hover .link-controls { display: flex; }
+
+  .link-ctrl-btn {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 11px;
+    width: 24px; height: 24px;
+    border-radius: 5px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all var(--trans);
+  }
+
+  .link-ctrl-btn:hover { border-color: var(--border2); color: var(--text); }
+  .link-ctrl-btn.del:hover { border-color: rgba(239,68,68,0.4); color: var(--red); background: rgba(239,68,68,0.08); }
+
+  /* ── Add link card ── */
+  .add-link-card {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: transparent;
+    border: 1px dashed var(--border2);
+    border-radius: var(--r);
+    padding: 12px 14px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    transition: all var(--trans);
+    min-height: 58px;
+  }
+
+  .add-link-card:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-glow); }
+
+  /* ── Add section ── */
+  .add-section-row {
+    display: flex; align-items: center; gap: 10px;
+    margin-top: 8px;
+  }
+
+  .add-section-btn {
+    display: flex; align-items: center; gap: 6px;
+    background: transparent;
+    border: 1px dashed var(--border2);
+    border-radius: var(--r2);
+    padding: 8px 16px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: var(--head);
+    color: var(--muted);
+    transition: all var(--trans);
+  }
+
+  .add-section-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-glow); }
+
+  /* ── Empty state ── */
+  .empty-state {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 12px; padding: 60px 20px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  .empty-state .empty-icon { font-size: 40px; opacity: 0.4; }
+  .empty-state p { font-size: 14px; }
+  .empty-state small { font-family: var(--mono); font-size: 11px; }
+
+  /* ── Modal overlay ── */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(6px);
+    z-index: 500;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.2s;
+  }
+
+  .overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 14px;
+    width: 100%; max-width: 440px;
+    padding: 28px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.6);
+    transform: translateY(16px) scale(0.97);
+    transition: transform 0.22s ease, opacity 0.22s;
+    opacity: 0;
+  }
+
+  .overlay.open .modal { transform: translateY(0) scale(1); opacity: 1; }
+
+  .modal-title {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--white);
+    margin-bottom: 20px;
+    letter-spacing: -0.02em;
+  }
+
+  .form-group { margin-bottom: 16px; }
+
+  label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text2);
+    margin-bottom: 6px;
+  }
+
+  input, select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    border-radius: var(--r2);
+    padding: 10px 12px;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--white);
+    outline: none;
+    transition: border-color var(--trans);
+  }
+
+  input:focus, select:focus { border-color: var(--accent); }
+  input::placeholder { color: var(--muted); }
+
+  select option { background: var(--surface); }
+
+  .emoji-picker {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    border-radius: var(--r2);
+    padding: 10px;
+    max-height: 120px;
+    overflow-y: auto;
+  }
+
+  .emoji-opt {
+    width: 32px; height: 32px;
+    border-radius: 6px;
+    background: none;
+    border: 1px solid transparent;
+    cursor: pointer;
+    font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all var(--trans);
+  }
+
+  .emoji-opt:hover { background: var(--card); border-color: var(--border2); }
+  .emoji-opt.selected { background: var(--accent-glow); border-color: var(--accent); }
+
+  .modal-footer {
+    display: flex; gap: 8px; justify-content: flex-end; margin-top: 24px;
+  }
+
+  /* ── Confirm dialog ── */
+  .confirm-msg {
+    font-size: 14px;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .confirm-sub {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* ── Toast ── */
+  .toasts {
+    position: fixed; bottom: 20px; right: 20px;
+    display: flex; flex-direction: column; gap: 8px;
+    z-index: 999;
+  }
+
+  .toast {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-left: 3px solid var(--green);
+    border-radius: var(--r2);
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--text);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+    animation: toastIn 0.25s ease forwards;
+    max-width: 280px;
+  }
+
+  .toast.error { border-left-color: var(--red); }
+
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateX(20px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  /* ── Admin mode indicator ── */
+  .admin-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--accent2);
+    background: rgba(240,165,0,0.1);
+    border: 1px solid rgba(240,165,0,0.25);
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+
+  .admin-badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent2);
+    box-shadow: 0 0 6px rgba(240,165,0,0.6);
+  }
+
+  /* Hide all edit controls in view mode */
+  body.view-mode .tab-actions,
+  body.view-mode .section-edit-btn,
+  body.view-mode .link-controls,
+  body.view-mode .add-link-card,
+  body.view-mode .add-section-row,
+  body.view-mode .sidebar-add-tab,
+  body.view-mode #btn-add-link,
+  body.view-mode #btn-export,
+  body.view-mode #btn-import-label {
+    display: none !important;
+  }
+
+  body.view-mode .tab-item:hover .tab-count { display: inline !important; }
+
+  /* ── Login screen overlay ── */
+  #login-screen {
+    position: fixed; inset: 0;
+    background: var(--bg);
+    z-index: 1000;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+
+  #login-screen.hidden { display: none; }
+
+  .login-box {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 16px;
+    padding: 40px 36px;
+    width: 100%; max-width: 380px;
+    box-shadow: 0 32px 80px rgba(0,0,0,0.7);
+    animation: loginIn 0.3s ease;
+  }
+
+  @keyframes loginIn {
+    from { opacity: 0; transform: translateY(24px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .login-logo {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 28px;
+  }
+
+  .login-logo-mark {
+    width: 36px; height: 36px;
+    background: var(--accent);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+
+  .login-logo-text {
+    font-size: 20px; font-weight: 800;
+    color: var(--white); letter-spacing: -0.02em;
+  }
+
+  .login-logo-text span { color: var(--accent); }
+
+  .login-title {
+    font-size: 15px; font-weight: 700;
+    color: var(--white); margin-bottom: 4px;
+  }
+
+  .login-sub {
+    font-family: var(--mono);
+    font-size: 11px; color: var(--muted);
+    margin-bottom: 22px;
+  }
+
+  .login-input-wrap { position: relative; margin-bottom: 14px; }
+
+  .login-input-wrap input {
+    padding-right: 44px;
+    font-size: 14px;
+    letter-spacing: 0.06em;
+  }
+
+  .toggle-pw {
+    position: absolute; right: 10px; top: 50%;
+    transform: translateY(-50%);
+    background: none; border: none;
+    color: var(--muted); cursor: pointer; font-size: 16px;
+    transition: color var(--trans);
+    padding: 4px;
+  }
+
+  .toggle-pw:hover { color: var(--text); }
+
+  .login-btn {
+    width: 100%;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--r2);
+    padding: 12px;
+    font-family: var(--head);
+    font-size: 14px; font-weight: 700;
+    cursor: pointer;
+    transition: all var(--trans);
+    margin-top: 4px;
+  }
+
+  .login-btn:hover { background: #d44420; transform: translateY(-1px); box-shadow: 0 4px 16px var(--accent-glow); }
+
+  .login-error {
+    font-family: var(--mono);
+    font-size: 11px; color: var(--red);
+    margin-top: 10px; text-align: center;
+    min-height: 16px;
+  }
+
+  .login-shake { animation: shake 0.35s ease; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20%,60% { transform: translateX(-6px); }
+    40%,80% { transform: translateX(6px); }
+  }
+
+  .login-attempts {
+    font-family: var(--mono);
+    font-size: 10px; color: var(--muted);
+    text-align: center; margin-top: 14px;
+  }
+
+  /* Change password in settings */
+  .change-pw-link {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    transition: color var(--trans);
+    background: none; border: none;
+    padding: 0;
+  }
+  .change-pw-link:hover { color: var(--text2); }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .sidebar { display: none; }
+    main { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+<!-- LOGIN SCREEN -->
+<div id="login-screen">
+  <div class="login-box" id="login-box">
+    <div class="login-logo">
+      <span class="login-logo-mark">🔗</span>
+      <span class="login-logo-text">Link<span>Board</span></span>
+    </div>
+    <div class="login-title" id="login-title">Admin Login</div>
+    <div class="login-sub" id="login-sub">Enter your password to manage links</div>
+    <div class="login-input-wrap">
+      <input type="password" id="login-pw-input" placeholder="Password" autocomplete="current-password"
+        onkeydown="if(event.key==='Enter')submitLogin()"/>
+      <button class="toggle-pw" onclick="togglePwVis('login-pw-input',this)" tabindex="-1">👁</button>
+    </div>
+    <div class="login-input-wrap" id="login-confirm-wrap" style="display:none">
+      <input type="password" id="login-pw-confirm" placeholder="Confirm password" autocomplete="new-password"
+        onkeydown="if(event.key==='Enter')submitLogin()"/>
+      <button class="toggle-pw" onclick="togglePwVis('login-pw-confirm',this)" tabindex="-1">👁</button>
+    </div>
+    <button class="login-btn" id="login-btn" onclick="submitLogin()">Unlock</button>
+    <div class="login-error" id="login-error"></div>
+    <div class="login-attempts" id="login-attempts"></div>
+    <div style="text-align:center;margin-top:16px">
+      <button class="change-pw-link" onclick="enterViewMode()">Continue as viewer (read only)</button>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+
+  <header>
+    <a class="logo" href="#">
+      <span class="logo-mark">🔗</span>
+      <span class="logo-text">Link<span>Board</span></span>
+    </a>
+    <div class="spacer"></div>
+    <div class="header-actions">
+      <span class="admin-badge" id="admin-badge" style="display:none">ADMIN</span>
+      <button id="btn-export" class="btn btn-ghost btn-sm" onclick="exportData()">⬇ Export</button>
+      <label id="btn-import-label" class="btn btn-ghost btn-sm" style="cursor:pointer">
+        ⬆ Import
+        <input type="file" accept=".json" style="display:none" onchange="importData(event)"/>
+      </label>
+      <button id="btn-add-link" class="btn btn-primary btn-sm" onclick="openAddLink()">＋ Add Link</button>
+      <button id="btn-admin-login" class="btn btn-ghost btn-sm" onclick="showLoginScreen()" style="display:none">🔓 Admin</button>
+      <button id="btn-logout" class="btn btn-ghost btn-sm" onclick="logout()" style="display:none">🔒 Lock</button>
+      <button id="btn-change-pw" class="btn btn-ghost btn-sm" onclick="openChangePw()" style="display:none">⚙ Password</button>
+    </div>
+  </header>
+
+  <div class="layout">
+
+    <!-- ── Sidebar ── -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-label">Pages</div>
+      <div id="tab-list"></div>
+      <button class="sidebar-add-tab" onclick="openAddTab()">＋ New Page</button>
+    </aside>
+
+    <!-- ── Main ── -->
+    <main id="main-content">
+      <div id="page-view"></div>
+    </main>
+
+  </div>
+</div>
+
+<!-- ── Modals ── -->
+
+<!-- Link modal -->
+<div class="overlay" id="modal-link">
+  <div class="modal">
+    <div class="modal-title" id="modal-link-title">Add Link</div>
+    <div class="form-group">
+      <label>Label</label>
+      <input type="text" id="link-name" placeholder="e.g. AMOS Mobile"/>
+    </div>
+    <div class="form-group">
+      <label>URL</label>
+      <input type="url" id="link-url" placeholder="https://"/>
+    </div>
+    <div class="form-group">
+      <label>Icon</label>
+      <div class="emoji-picker" id="emoji-picker"></div>
+    </div>
+    <div class="form-group">
+      <label>Category</label>
+      <select id="link-category"></select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-link')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveLink()">Save Link</button>
+    </div>
+  </div>
+</div>
+
+<!-- Tab modal -->
+<div class="overlay" id="modal-tab">
+  <div class="modal">
+    <div class="modal-title" id="modal-tab-title">New Page</div>
+    <div class="form-group">
+      <label>Page Name</label>
+      <input type="text" id="tab-name-input" placeholder="e.g. Flight Tools"/>
+    </div>
+    <div class="form-group">
+      <label>Icon</label>
+      <div class="emoji-picker" id="tab-emoji-picker"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-tab')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveTab()">Save Page</button>
+    </div>
+  </div>
+</div>
+
+<!-- Category modal -->
+<div class="overlay" id="modal-cat">
+  <div class="modal">
+    <div class="modal-title" id="modal-cat-title">New Category</div>
+    <div class="form-group">
+      <label>Category Name</label>
+      <input type="text" id="cat-name-input" placeholder="e.g. Fleet Monitoring"/>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-cat')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCat()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm modal -->
+<div class="overlay" id="modal-confirm">
+  <div class="modal">
+    <div class="modal-title">Confirm Delete</div>
+    <p class="confirm-msg" id="confirm-msg">Are you sure?</p>
+    <p class="confirm-sub" id="confirm-sub"></p>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-confirm')">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmAction()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Change Password modal -->
+<div class="overlay" id="modal-changepw">
+  <div class="modal">
+    <div class="modal-title">Change Password</div>
+    <div class="form-group">
+      <label>Current Password</label>
+      <div style="position:relative">
+        <input type="password" id="cp-current" placeholder="Current password" style="padding-right:44px"/>
+        <button class="toggle-pw" style="position:absolute;right:10px;top:50%;transform:translateY(-50%)" onclick="togglePwVis('cp-current',this)" tabindex="-1">👁</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>New Password</label>
+      <div style="position:relative">
+        <input type="password" id="cp-new" placeholder="New password (min 6 chars)" style="padding-right:44px"/>
+        <button class="toggle-pw" style="position:absolute;right:10px;top:50%;transform:translateY(-50%)" onclick="togglePwVis('cp-new',this)" tabindex="-1">👁</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Confirm New Password</label>
+      <div style="position:relative">
+        <input type="password" id="cp-confirm" placeholder="Repeat new password" style="padding-right:44px"/>
+        <button class="toggle-pw" style="position:absolute;right:10px;top:50%;transform:translateY(-50%)" onclick="togglePwVis('cp-confirm',this)" tabindex="-1">👁</button>
+      </div>
+    </div>
+    <div class="login-error" id="cp-error"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-changepw')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveNewPassword()">Update Password</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toasts -->
+<div class="toasts" id="toasts"></div>
+
+<script>
+// ─────────────────────────────────────────────
+//  AUTH LAYER  (SHA-256 hashed, localStorage)
+// ─────────────────────────────────────────────
+const AUTH_KEY   = 'linkboard_auth_v1';
+const STORE_KEY  = 'linkboard_v1';
+const SESSION_KEY = 'linkboard_session';
+const MAX_ATTEMPTS = 5;
+const LOCKOUT_MS = 5 * 60 * 1000; // 5 min
+
+let isAdmin = false;
+let loginAttempts = 0;
+let lockUntil = 0;
+
+async function sha256(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+function getAuth() {
+  try { return JSON.parse(localStorage.getItem(AUTH_KEY)) || {}; } catch { return {}; }
+}
+
+function isFirstRun() { return !getAuth().hash; }
+
+async function checkPassword(pw) {
+  const hash = await sha256(pw + (getAuth().salt || ''));
+  return hash === getAuth().hash;
+}
+
+async function setPassword(pw) {
+  const salt = crypto.getRandomValues(new Uint8Array(16))
+    .reduce((s, b) => s + b.toString(16).padStart(2,'0'), '');
+  const hash = await sha256(pw + salt);
+  localStorage.setItem(AUTH_KEY, JSON.stringify({ hash, salt }));
+}
+
+function setSession() { sessionStorage.setItem(SESSION_KEY, '1'); }
+function clearSession() { sessionStorage.removeItem(SESSION_KEY); }
+function hasSession() { return sessionStorage.getItem(SESSION_KEY) === '1'; }
+
+// ─────────────────────────────────────────────
+//  LOGIN UI
+// ─────────────────────────────────────────────
+function initAuth() {
+  if (hasSession()) {
+    // Still in same browser tab session — restore admin mode
+    enterAdminMode(false);
+    return;
+  }
+  // Default: start in viewer mode silently, no login screen
+  enterViewMode();
+}
+
+function showLoginScreen() {
+  // Handle first-run: no password set yet — show setup form
+  if (isFirstRun()) {
+    document.getElementById('login-title').textContent = 'Set Admin Password';
+    document.getElementById('login-sub').textContent = 'Create a password to protect editing';
+    document.getElementById('login-confirm-wrap').style.display = 'block';
+    document.getElementById('login-btn').textContent = 'Set Password & Enter';
+  } else {
+    document.getElementById('login-title').textContent = 'Admin Login';
+    document.getElementById('login-sub').textContent = 'Enter your password to manage links';
+    document.getElementById('login-confirm-wrap').style.display = 'none';
+    document.getElementById('login-btn').textContent = 'Unlock';
+  }
+  document.getElementById('login-pw-input').value = '';
+  document.getElementById('login-pw-confirm').value = '';
+  document.getElementById('login-error').textContent = '';
+  document.getElementById('login-attempts').textContent = '';
+  document.getElementById('login-screen').classList.remove('hidden');
+  setTimeout(() => document.getElementById('login-pw-input').focus(), 80);
+}
+
+async function submitLogin() {
+  const now = Date.now();
+  if (now < lockUntil) {
+    const secs = Math.ceil((lockUntil - now) / 1000);
+    setLoginError(`Too many attempts. Wait ${secs}s.`);
+    return;
+  }
+
+  const pw = document.getElementById('login-pw-input').value;
+  if (!pw) { setLoginError('Please enter a password.'); return; }
+
+  if (isFirstRun()) {
+    const pw2 = document.getElementById('login-pw-confirm').value;
+    if (pw.length < 6) { setLoginError('Password must be at least 6 characters.'); return; }
+    if (pw !== pw2) { setLoginError('Passwords do not match.'); shakeLogin(); return; }
+    await setPassword(pw);
+    enterAdminMode();
+    return;
+  }
+
+  const ok = await checkPassword(pw);
+  if (ok) {
+    loginAttempts = 0;
+    enterAdminMode();
+  } else {
+    loginAttempts++;
+    shakeLogin();
+    if (loginAttempts >= MAX_ATTEMPTS) {
+      lockUntil = Date.now() + LOCKOUT_MS;
+      setLoginError(`Too many attempts. Locked for 5 minutes.`);
+      setTimeout(() => {
+        loginAttempts = 0; lockUntil = 0;
+        document.getElementById('login-attempts').textContent = '';
+        document.getElementById('login-error').textContent = '';
+      }, LOCKOUT_MS);
+    } else {
+      const rem = MAX_ATTEMPTS - loginAttempts;
+      setLoginError(`Wrong password. ${rem} attempt${rem!==1?'s':''} left.`);
+    }
+    document.getElementById('login-pw-input').value = '';
+  }
+}
+
+function setLoginError(msg) {
+  document.getElementById('login-error').textContent = msg;
+}
+
+function shakeLogin() {
+  const box = document.getElementById('login-box');
+  box.classList.remove('login-shake');
+  void box.offsetWidth;
+  box.classList.add('login-shake');
+}
+
+function enterAdminMode(saveSession = true) {
+  isAdmin = true;
+  if (saveSession) setSession();
+  document.getElementById('login-screen').classList.add('hidden');
+  document.body.classList.remove('view-mode');
+  document.getElementById('admin-badge').style.display = 'inline-flex';
+  document.getElementById('btn-logout').style.display = 'inline-flex';
+  document.getElementById('btn-admin-login').style.display = 'none';
+  document.getElementById('btn-change-pw').style.display = 'inline-flex';
+  render();
+}
+
+function enterViewMode() {
+  isAdmin = false;
+  clearSession();
+  document.getElementById('login-screen').classList.add('hidden');
+  document.body.classList.add('view-mode');
+  document.getElementById('admin-badge').style.display = 'none';
+  document.getElementById('btn-logout').style.display = 'none';
+  document.getElementById('btn-admin-login').style.display = 'inline-flex';
+  document.getElementById('btn-change-pw').style.display = 'none';
+  render();
+}
+
+function logout() {
+  isAdmin = false;
+  clearSession();
+  enterViewMode();
+  toast('Locked 🔒');
+}
+
+function togglePwVis(inputId, btn) {
+  const inp = document.getElementById(inputId);
+  if (inp.type === 'password') { inp.type = 'text'; btn.textContent = '🙈'; }
+  else { inp.type = 'password'; btn.textContent = '👁'; }
+}
+
+// ── Change Password ──
+function openChangePw() {
+  document.getElementById('cp-current').value = '';
+  document.getElementById('cp-new').value = '';
+  document.getElementById('cp-confirm').value = '';
+  document.getElementById('cp-error').textContent = '';
+  openModal('modal-changepw');
+}
+
+async function saveNewPassword() {
+  const cur = document.getElementById('cp-current').value;
+  const nw  = document.getElementById('cp-new').value;
+  const cnf = document.getElementById('cp-confirm').value;
+  const err = document.getElementById('cp-error');
+  if (!await checkPassword(cur)) { err.textContent = 'Current password is wrong.'; return; }
+  if (nw.length < 6) { err.textContent = 'New password must be at least 6 characters.'; return; }
+  if (nw !== cnf)    { err.textContent = 'Passwords do not match.'; return; }
+  await setPassword(nw);
+  closeModal('modal-changepw');
+  toast('Password updated ✓');
+}
+
+// Guard: block all edit actions in view mode
+function requireAdmin(fn) {
+  return function(...args) {
+    if (!isAdmin) { toast('Login as admin to edit', true); return; }
+    return fn(...args);
+  };
+}
+
+// ─────────────────────────────────────────────
+//  DATA LAYER
+// ─────────────────────────────────────────────
+const DEFAULT_DATA = {
+  tabs: [
+    {
+      id: 't1', name: 'العربية للطيران', icon: '✈',
+      categories: [
+        {
+          id: 'c1', name: 'Main Tools',
+          links: [
+            { id: 'l1', name: 'AMOS Mobile', url: 'https://mro.accelaero.com/AMOSmobile', icon: '🔧' },
+            { id: 'l2', name: 'airnavX', url: 'https://unit.link/airnavx', icon: '🔗' },
+            { id: 'l3', name: 'DocuNet ABY MEL', url: 'https://docunet-online.vistair.com/', icon: '📄' }
+          ]
+        },
+        {
+          id: 'c2', name: 'Flight Tools',
+          links: [
+            { id: 'l4', name: 'New Flights Display', url: 'https://aero-ops-prod-airarabia.accelaero.com/public/flight-display?timeRange=6&refreshTime=20&pageShiftTime=5&pageSize=100&bases=SHJ&airlines=G9', icon: '✈' },
+            { id: 'l5', name: 'Old CESAR', url: 'https://cesar.airarabia.com/admin/#/flight-screen', icon: '🖥' },
+            { id: 'l6', name: 'Refuel Calculator', url: 'https://refuel.neocities.org/', icon: '⛽' },
+            { id: 'l7', name: 'Delay Report', url: 'https://aero-suite-prod-airarabia.accelaero.com/login', icon: '⏱' }
+          ]
+        },
+        {
+          id: 'c3', name: 'Fleet Monitoring',
+          links: [
+            { id: 'l8', name: 'Aviatar', url: 'https://condition-monitoring.apps.aviatar.io/#/fleet/status/', icon: '📡' },
+            { id: 'l9', name: 'Converge', url: 'https://airarabia.converge.aero/', icon: '🔄' },
+            { id: 'l10', name: 'Cesar', url: 'https://cesarapi.airarabia.com/admin/#/login', icon: '🖥' }
+          ]
+        },
+        {
+          id: 'c4', name: 'Shortcuts ✂️',
+          links: [
+            { id: 'l11', name: 'Lights 💡', url: 'https://www.appsheet.com/start/2e7e466c-c617-4579-8e31-efdca4f2363e', icon: '💡' },
+            { id: 'l12', name: 'GEN 🧰', url: 'https://www.appsheet.com/start/1f0461c0-ae5b-4d71-8e39-c3cba157f85e', icon: '🧰' },
+            { id: 'l13', name: 'airnoteX 📒', url: 'https://www.appsheet.com/start/096de4af-b476-46c9-9e62-423db58d82cb', icon: '📒' },
+            { id: 'l14', name: 'B1 DB 🔧', url: 'https://www.appsheet.com/start/80f282ad-3baa-4698-90ef-ecd15cb1b7dc', icon: '🔧' }
+          ]
+        },
+        {
+          id: 'c5', name: 'Account 🔐',
+          links: [
+            { id: 'l15', name: 'Account Password Reset', url: 'https://passwordreset.microsoftonline.com/', icon: '🔑' }
+          ]
+        },
+        {
+          id: 'c6', name: 'SharePoint Links',
+          links: [
+            { id: 'l16', name: 'Homepage', url: 'https://airarabia.sharepoint.com/sites/uae/SitePages/NewHome.aspx', icon: '🏠' },
+            { id: 'l17', name: 'MEL Folder', url: 'https://airarabia.sharepoint.com/:f:/s/uae/Public_Operations/EkQoEov6VlNGr7323XPpGzgBpR_lMOMF83SQqaAlt7sbCg?e=Zc4UsI', icon: '📁' },
+            { id: 'l18', name: 'Line Roster', url: 'https://airarabia-my.sharepoint.com/:f:/r/personal/pvineeth_airarabia_com/Documents/Maintenance%20Rosters/Master%20Documents/Line%20Roster/2026/2026%20Roster%20-%20Line?csf=1&web=1&e=Mg5X2e', icon: '📅' },
+            { id: 'l19', name: 'DFDR RAW DATA Folder', url: 'https://airarabia.sharepoint.com/:f:/r/sites/uae/engineering/Public_Engineering/Shared%20Documents/Sections/Technical%20Services/DFDR%20RAW%20DATA?csf=1&web=1&e=xvhMOt', icon: '📊' },
+            { id: 'l20', name: 'Fleet Software Library', url: 'https://airarabia.sharepoint.com/:f:/r/sites/uae/engineering/Public_Engineering/Shared%20Documents/ENG%20%26%20MAINT%20DOCS/FLEET%20SOFTWARE%20LIBRARY?csf=1&web=1&e=GXN6Yg', icon: '💾' },
+            { id: 'l21', name: 'Forms in PDF', url: 'https://airarabia.sharepoint.com/:f:/r/sites/uae/engineering/Public_Engineering/Shared%20Documents/MANUALS%20%26%20DOCUMENTS%20-%20Air%20Arabia%20Sharjah/FORMS%20CONTROL%20MANUAL/ALL%20FORM%20IN%20PDF?csf=1&web=1&e=LBdgBZ', icon: '📋' },
+            { id: 'l22', name: 'FMS NavDB', url: 'https://airarabia.sharepoint.com/:f:/r/sites/uae/Public_Operations/Shared%20Documents/AA/FMS%20NavDB?csf=1&web=1&e=aFTyH0', icon: '🗺' },
+            { id: 'l23', name: 'Safety Uploads Folder', url: 'https://airarabia.sharepoint.com/:f:/r/sites/uae/engineering/Public_Engineering/Shared%20Documents/Sections/Safety%20Data?csf=1&web=1&e=BcjdX8', icon: '🛡' },
+            { id: 'l24', name: 'TPM Folder', url: 'https://airarabia.sharepoint.com/:f:/r/sites/uae/engineering/Public_Engineering/Shared%20Documents/MANUALS%20%26%20DOCUMENTS%20-%20Air%20Arabia%20Sharjah/TPM?csf=1&web=1&e=65hYbh', icon: '📝' },
+            { id: 'l25', name: 'Third Party Manuals', url: 'https://airarabia.sharepoint.com/:f:/r/sites/uae/engineering/Public_Engineering/Shared%20Documents/MANUALS%20%26%20DOCUMENTS%20-%20Air%20Arabia%20Sharjah/THIRD%20PARTY%20MANUALS?csf=1&web=1&e=OLECaq', icon: '📚' }
+          ]
+        }
+      ]
+    },
+    {
+      id: 't2', name: 'airnavX', icon: '🔗',
+      categories: [
+        {
+          id: 'c7', name: 'AirNavX Standalone ABY',
+          links: [
+            { id: 'l26', name: 'Data Search', url: 'https://airnavaby.airarabiastaff.com/airnavx/search/text', icon: '🔍' },
+            { id: 'l27', name: 'Troubleshooting', url: 'https://airnavaby.airarabiastaff.com/airnavx/troubleshooting', icon: '🔍' },
+            { id: 'l28', name: 'TSM', url: 'https://airnavaby.airarabiastaff.com/airnavx/library/catalog?q=TSM%20ABY', icon: '📖' },
+            { id: 'l29', name: 'AMM', url: 'https://airnavaby.airarabiastaff.com/airnavx/library/catalog?q=AMM%20ABY', icon: '📖' },
+            { id: 'l30', name: 'IPC', url: 'https://airnavaby.airarabiastaff.com/airnavx/library/catalog?q=IPC%20ABY', icon: '📖' },
+            { id: 'l31', name: 'ESPM', url: 'https://airnavaby.airarabiastaff.com/airnavx/library/catalog?q=ESPM', icon: '📖' },
+            { id: 'l32', name: 'ASM', url: 'https://airnavaby.airarabiastaff.com/airnavx/library/catalog?q=ASM%20ABY', icon: '📖' },
+            { id: 'l33', name: 'AWM', url: 'https://airnavaby.airarabiastaff.com/airnavx/library/catalog?q=AWM%20ABY', icon: '📖' },
+            { id: 'l34', name: 'AWL', url: 'https://airnavaby.airarabiastaff.com/airnavx/library/catalog?q=AWL%20ABY', icon: '📖' },
+            { id: 'l35', name: 'Home Page', url: 'https://airarabia.sharepoint.com/sites/uae/AirNav_Site/SitePages/AirNav_Site.aspx', icon: '🏠' }
+          ]
+        },
+        {
+          id: 'c8', name: 'AirbusWorld',
+          links: [
+            { id: 'l36', name: 'Data Search', url: 'https://w3.airbus.com/1T40/search/text', icon: '🔍' },
+            { id: 'l37', name: 'Troubleshooting', url: 'https://w3.airbus.com/1T40/troubleshooting', icon: '🔍' },
+            { id: 'l38', name: 'TSM', url: 'https://w3.airbus.com/1T40/library/catalog?q=TSM%20ABY', icon: '📖' },
+            { id: 'l39', name: 'AMM', url: 'https://w3.airbus.com/1T40/library/catalog?q=AMM%20ABY', icon: '📖' },
+            { id: 'l40', name: 'IPC', url: 'https://w3.airbus.com/1T40/library/catalog?q=IPC%20ABY', icon: '📖' },
+            { id: 'l41', name: 'ESPM', url: 'https://w3.airbus.com/1T40/library/catalog?q=ESPM', icon: '📖' },
+            { id: 'l42', name: 'ASM', url: 'https://w3.airbus.com/1T40/library/catalog?q=ASM%20ABY', icon: '📖' },
+            { id: 'l43', name: 'AWM', url: 'https://w3.airbus.com/1T40/library/catalog?q=AWM%20ABY', icon: '📖' },
+            { id: 'l44', name: 'AWL', url: 'https://w3.airbus.com/1T40/library/catalog?q=AWL%20ABY', icon: '📖' },
+            { id: 'l45', name: 'FCOM', url: 'https://w3.airbus.com/1T40/library/catalog?q=FCOM%20ABY', icon: '📖' },
+            { id: 'l46', name: 'AFM', url: 'https://w3.airbus.com/1T40/library/catalog?q=AFM%20ABY', icon: '📖' },
+            { id: 'l47', name: 'WISE', url: 'https://w3.airbus.com/newairbusworld/faces/oracle/webcenter/portalapp/pages/rwdWiseCockpit.jspx', icon: '✈' },
+            { id: 'l48', name: 'TechRequest', url: 'https://w3.airbus.com/rpsapxcsc/airbus/dmz/fp60/home?saml2idp=1s35:spbroker-dmz-p:saml2', icon: '📨' },
+            { id: 'l49', name: 'GenEWIS', url: 'https://w3.airbus.com/1T40/genewis', icon: '⚡' }
+          ]
+        }
+      ]
+    }
+  ],
+  activeTab: 't1'
+};
+
+// ─────────────────────────────────────────────
+//  STATE
+// ─────────────────────────────────────────────
+let state = loadState();
+let editingLinkId = null;
+let editingTabId = null;
+let editingCatId = null;
+let selectedEmoji = '🔗';
+let selectedTabEmoji = '📌';
+let pendingConfirm = null;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(DEFAULT_DATA));
+  } catch { return JSON.parse(JSON.stringify(DEFAULT_DATA)); }
+}
+
+function save() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(state));
+}
+
+function uid() { return Math.random().toString(36).slice(2, 9); }
+
+// ─────────────────────────────────────────────
+//  EMOJI LIST
+// ─────────────────────────────────────────────
+const EMOJIS = ['🔗','📖','🔧','📄','✈','🖥','⛽','⏱','📡','🔄','💡','🧰','📒','🔑','🏠','📁','📅','📊','💾','📋','🗺','🛡','📝','📚','🔍','⚡','📨','🌐','📱','💻','⚙','🛠','📌','🚀','🔐','📂','📑','🗂','📃','💼','🎯','🛩','🧩','🔬','🔭','🌍','💬','🔔','📞','🧾','🗃'];
+
+// ─────────────────────────────────────────────
+//  RENDER
+// ─────────────────────────────────────────────
+function render() {
+  renderSidebar();
+  renderMain();
+}
+
+function renderSidebar() {
+  const list = document.getElementById('tab-list');
+  list.innerHTML = '';
+  state.tabs.forEach(tab => {
+    const totalLinks = tab.categories.reduce((s, c) => s + c.links.length, 0);
+    const el = document.createElement('div');
+    el.className = 'tab-item' + (tab.id === state.activeTab ? ' active' : '');
+    el.innerHTML = `
+      <span style="font-size:14px;flex-shrink:0">${tab.icon}</span>
+      <span class="tab-name">${esc(tab.name)}</span>
+      <span class="tab-count">${totalLinks}</span>
+      ${isAdmin ? `<span class="tab-actions">
+        <button class="tab-action-btn" title="Edit" onclick="event.stopPropagation();openEditTab('${tab.id}')">✏️</button>
+        <button class="tab-action-btn del" title="Delete" onclick="event.stopPropagation();confirmDeleteTab('${tab.id}')">🗑</button>
+      </span>` : ''}
+    `;
+    el.addEventListener('click', () => { state.activeTab = tab.id; save(); render(); });
+    list.appendChild(el);
+  });
+}
+
+function renderMain() {
+  const view = document.getElementById('page-view');
+  const tab = state.tabs.find(t => t.id === state.activeTab);
+
+  if (!tab) {
+    view.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><p>No pages yet</p><small>Create a page using the sidebar</small></div>`;
+    return;
+  }
+
+  const totalLinks = tab.categories.reduce((s, c) => s + c.links.length, 0);
+
+  let html = `
+    <div class="main-header">
+      <span style="font-size:22px">${tab.icon}</span>
+      <span class="main-title">${esc(tab.name)}</span>
+      <span class="main-title-count">${totalLinks} links</span>
+    </div>
+  `;
+
+  if (tab.categories.length === 0) {
+    html += `<div class="empty-state"><div class="empty-icon">🗂</div><p>No categories yet</p><small>${isAdmin ? 'Add a category to start organizing links' : 'No categories here yet'}</small></div>`;
+  } else {
+    tab.categories.forEach(cat => {
+      html += `
+        <div class="section">
+          <div class="section-header">
+            <span class="section-name">${esc(cat.name)}</span>
+            <div class="section-line"></div>
+            ${isAdmin ? `<button class="section-edit-btn" onclick="openEditCat('${tab.id}','${cat.id}')">✏ rename</button>
+            <button class="section-edit-btn del" onclick="confirmDeleteCat('${tab.id}','${cat.id}')">🗑 delete</button>` : ''}
+          </div>
+          <div class="link-grid">
+            ${cat.links.map(link => `
+              <a class="link-card" href="${esc(link.url)}" target="_blank" rel="noopener">
+                <span class="link-icon-wrap">${link.icon}</span>
+                <span class="link-info">
+                  <span class="link-name">${esc(link.name)}</span>
+                  <span class="link-url">${esc(shortUrl(link.url))}</span>
+                </span>
+                ${isAdmin ? `<span class="link-controls" onclick="event.preventDefault()">
+                  <button class="link-ctrl-btn" title="Edit" onclick="openEditLink('${tab.id}','${cat.id}','${link.id}')">✏</button>
+                  <button class="link-ctrl-btn del" title="Delete" onclick="confirmDeleteLink('${tab.id}','${cat.id}','${link.id}')">🗑</button>
+                </span>` : ''}
+              </a>
+            `).join('')}
+            ${isAdmin ? `<div class="add-link-card" onclick="openAddLinkInCat('${tab.id}','${cat.id}')">
+              <span style="font-size:16px">＋</span> Add Link
+            </div>` : ''}
+          </div>
+        </div>
+      `;
+    });
+  }
+
+  if (isAdmin) {
+    html += `
+      <div class="add-section-row">
+        <button class="add-section-btn" onclick="openAddCat('${tab.id}')">＋ Add Category</button>
+      </div>
+    `;
+  }
+
+  view.innerHTML = html;
+}
+
+function shortUrl(url) {
+  try { const u = new URL(url); return u.hostname + (u.pathname.length > 1 ? u.pathname.slice(0, 24) + '…' : ''); }
+  catch { return url.slice(0, 30); }
+}
+
+function esc(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─────────────────────────────────────────────
+//  MODALS
+// ─────────────────────────────────────────────
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+document.querySelectorAll('.overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
+});
+
+// ── Emoji pickers ──
+function buildEmojiPicker(containerId, selectedVal, onSelect) {
+  const c = document.getElementById(containerId);
+  c.innerHTML = EMOJIS.map(e => `
+    <button class="emoji-opt ${e === selectedVal ? 'selected' : ''}" onclick="${onSelect}('${e}',this)">${e}</button>
+  `).join('');
+}
+
+function pickEmoji(emoji, btn) {
+  selectedEmoji = emoji;
+  document.querySelectorAll('#emoji-picker .emoji-opt').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+
+function pickTabEmoji(emoji, btn) {
+  selectedTabEmoji = emoji;
+  document.querySelectorAll('#tab-emoji-picker .emoji-opt').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+
+// ── Link modal ──
+let _linkTargetTab = null, _linkTargetCat = null;
+
+function openAddLink() {
+  if (!isAdmin) { toast('Admin access required', true); return; }
+  const tab = state.tabs.find(t => t.id === state.activeTab);
+  if (!tab || tab.categories.length === 0) { toast('Create a category first', true); return; }
+  editingLinkId = null; _linkTargetTab = tab.id; _linkTargetCat = null;
+  document.getElementById('modal-link-title').textContent = 'Add Link';
+  document.getElementById('link-name').value = '';
+  document.getElementById('link-url').value = '';
+  selectedEmoji = '🔗';
+  buildEmojiPicker('emoji-picker', selectedEmoji, 'pickEmoji');
+  buildCatSelect(tab);
+  openModal('modal-link');
+}
+
+function openAddLinkInCat(tabId, catId) {
+  if (!isAdmin) return;
+  const tab = state.tabs.find(t => t.id === tabId);
+  editingLinkId = null; _linkTargetTab = tabId; _linkTargetCat = catId;
+  document.getElementById('modal-link-title').textContent = 'Add Link';
+  document.getElementById('link-name').value = '';
+  document.getElementById('link-url').value = '';
+  selectedEmoji = '🔗';
+  buildEmojiPicker('emoji-picker', selectedEmoji, 'pickEmoji');
+  buildCatSelect(tab, catId);
+  openModal('modal-link');
+}
+
+function openEditLink(tabId, catId, linkId) {
+  if (!isAdmin) return;
+  const tab = state.tabs.find(t => t.id === tabId);
+  const cat = tab.categories.find(c => c.id === catId);
+  const link = cat.links.find(l => l.id === linkId);
+  editingLinkId = linkId; _linkTargetTab = tabId; _linkTargetCat = catId;
+  document.getElementById('modal-link-title').textContent = 'Edit Link';
+  document.getElementById('link-name').value = link.name;
+  document.getElementById('link-url').value = link.url;
+  selectedEmoji = link.icon;
+  buildEmojiPicker('emoji-picker', selectedEmoji, 'pickEmoji');
+  buildCatSelect(tab, catId);
+  openModal('modal-link');
+}
+
+function buildCatSelect(tab, selectedCatId) {
+  const sel = document.getElementById('link-category');
+  sel.innerHTML = tab.categories.map(c =>
+    `<option value="${c.id}" ${c.id === selectedCatId ? 'selected' : ''}>${esc(c.name)}</option>`
+  ).join('');
+}
+
+function saveLink() {
+  if (!isAdmin) return;
+  const name = document.getElementById('link-name').value.trim();
+  const url = document.getElementById('link-url').value.trim();
+  const catId = document.getElementById('link-category').value;
+  if (!name || !url) { toast('Name and URL are required', true); return; }
+
+  const tab = state.tabs.find(t => t.id === _linkTargetTab);
+
+  if (editingLinkId) {
+    for (const cat of tab.categories) {
+      const idx = cat.links.findIndex(l => l.id === editingLinkId);
+      if (idx !== -1) { cat.links.splice(idx, 1); break; }
+    }
+  }
+
+  const cat = tab.categories.find(c => c.id === catId);
+  const linkData = { id: editingLinkId || uid(), name, url, icon: selectedEmoji };
+  cat.links.push(linkData);
+
+  save(); render(); closeModal('modal-link');
+  toast(editingLinkId ? 'Link updated ✓' : 'Link added ✓');
+}
+
+// ── Tab modal ──
+function openAddTab() {
+  if (!isAdmin) return;
+  editingTabId = null;
+  document.getElementById('modal-tab-title').textContent = 'New Page';
+  document.getElementById('tab-name-input').value = '';
+  selectedTabEmoji = '📌';
+  buildEmojiPicker('tab-emoji-picker', selectedTabEmoji, 'pickTabEmoji');
+  openModal('modal-tab');
+}
+
+function openEditTab(tabId) {
+  if (!isAdmin) return;
+  const tab = state.tabs.find(t => t.id === tabId);
+  editingTabId = tabId;
+  document.getElementById('modal-tab-title').textContent = 'Edit Page';
+  document.getElementById('tab-name-input').value = tab.name;
+  selectedTabEmoji = tab.icon;
+  buildEmojiPicker('tab-emoji-picker', selectedTabEmoji, 'pickTabEmoji');
+  openModal('modal-tab');
+}
+
+function saveTab() {
+  if (!isAdmin) return;
+  const name = document.getElementById('tab-name-input').value.trim();
+  if (!name) { toast('Page name is required', true); return; }
+
+  if (editingTabId) {
+    const tab = state.tabs.find(t => t.id === editingTabId);
+    tab.name = name; tab.icon = selectedTabEmoji;
+  } else {
+    const newTab = { id: uid(), name, icon: selectedTabEmoji, categories: [] };
+    state.tabs.push(newTab);
+    state.activeTab = newTab.id;
+  }
+
+  save(); render(); closeModal('modal-tab');
+  toast(editingTabId ? 'Page updated ✓' : 'Page created ✓');
+}
+
+// ── Category modal ──
+let _catTargetTab = null;
+
+function openAddCat(tabId) {
+  if (!isAdmin) return;
+  editingCatId = null; _catTargetTab = tabId;
+  document.getElementById('modal-cat-title').textContent = 'New Category';
+  document.getElementById('cat-name-input').value = '';
+  openModal('modal-cat');
+}
+
+function openEditCat(tabId, catId) {
+  if (!isAdmin) return;
+  const tab = state.tabs.find(t => t.id === tabId);
+  const cat = tab.categories.find(c => c.id === catId);
+  editingCatId = catId; _catTargetTab = tabId;
+  document.getElementById('modal-cat-title').textContent = 'Rename Category';
+  document.getElementById('cat-name-input').value = cat.name;
+  openModal('modal-cat');
+}
+
+function saveCat() {
+  if (!isAdmin) return;
+  const name = document.getElementById('cat-name-input').value.trim();
+  if (!name) { toast('Category name is required', true); return; }
+
+  const tab = state.tabs.find(t => t.id === _catTargetTab);
+  if (editingCatId) {
+    const cat = tab.categories.find(c => c.id === editingCatId);
+    cat.name = name;
+  } else {
+    tab.categories.push({ id: uid(), name, links: [] });
+  }
+
+  save(); render(); closeModal('modal-cat');
+  toast(editingCatId ? 'Category renamed ✓' : 'Category created ✓');
+}
+
+// ── Confirm / Delete ──
+function confirmDeleteTab(tabId) {
+  if (!isAdmin) return;
+  const tab = state.tabs.find(t => t.id === tabId);
+  document.getElementById('confirm-msg').textContent = `Delete page "${tab.name}"?`;
+  document.getElementById('confirm-sub').textContent = `This will remove all ${tab.categories.reduce((s,c)=>s+c.links.length,0)} links inside it.`;
+  pendingConfirm = () => {
+    state.tabs = state.tabs.filter(t => t.id !== tabId);
+    if (state.activeTab === tabId) state.activeTab = state.tabs[0]?.id || null;
+    save(); render(); toast('Page deleted');
+  };
+  openModal('modal-confirm');
+}
+
+function confirmDeleteCat(tabId, catId) {
+  if (!isAdmin) return;
+  const tab = state.tabs.find(t => t.id === tabId);
+  const cat = tab.categories.find(c => c.id === catId);
+  document.getElementById('confirm-msg').textContent = `Delete category "${cat.name}"?`;
+  document.getElementById('confirm-sub').textContent = `${cat.links.length} links will be removed.`;
+  pendingConfirm = () => {
+    tab.categories = tab.categories.filter(c => c.id !== catId);
+    save(); render(); toast('Category deleted');
+  };
+  openModal('modal-confirm');
+}
+
+function confirmDeleteLink(tabId, catId, linkId) {
+  if (!isAdmin) return;
+  const tab = state.tabs.find(t => t.id === tabId);
+  const cat = tab.categories.find(c => c.id === catId);
+  const link = cat.links.find(l => l.id === linkId);
+  document.getElementById('confirm-msg').textContent = `Delete "${link.name}"?`;
+  document.getElementById('confirm-sub').textContent = link.url;
+  pendingConfirm = () => {
+    cat.links = cat.links.filter(l => l.id !== linkId);
+    save(); render(); toast('Link deleted');
+  };
+  openModal('modal-confirm');
+}
+
+function confirmAction() {
+  if (pendingConfirm) { pendingConfirm(); pendingConfirm = null; }
+  closeModal('modal-confirm');
+}
+
+// ─────────────────────────────────────────────
+//  IMPORT / EXPORT
+// ─────────────────────────────────────────────
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'linkboard-backup.json';
+  a.click();
+  toast('Exported ✓');
+}
+
+function importData(e) {
+  if (!isAdmin) { toast('Admin access required', true); return; }
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (!data.tabs) throw new Error();
+      state = data;
+      save(); render();
+      toast('Imported successfully ✓');
+    } catch { toast('Invalid file', true); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+// ─────────────────────────────────────────────
+//  TOAST
+// ─────────────────────────────────────────────
+function toast(msg, isError = false) {
+  const c = document.getElementById('toasts');
+  const t = document.createElement('div');
+  t.className = 'toast' + (isError ? ' error' : '');
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 2800);
+}
+
+// ─────────────────────────────────────────────
+//  KEYBOARD
+// ─────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.querySelectorAll('.overlay.open').forEach(o => o.classList.remove('open'));
+});
+
+// ─────────────────────────────────────────────
+//  INIT
+// ─────────────────────────────────────────────
+render();
+initAuth();
+</script>
+</body>
+</html>
